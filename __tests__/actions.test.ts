@@ -11,7 +11,7 @@
  *   unknown ids      → filtered; all-unknown → schema_mismatch
  *   thrown errors    → classifyError mapping (timeout / rate_limited /
  *                      provider_unavailable / schema_mismatch / unknown)
- *   model selection  → Sonnet 4.5 default, CLEARPATH_MODEL override
+ *   model selection  → Sonnet 5.5 default, CLEARPATH_MODEL override, no temperature
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -91,14 +91,23 @@ describe('analyzeDecision — environment', () => {
     expect(generateObjectMock).not.toHaveBeenCalled()
   })
 
-  it('uses claude-sonnet-4-5 by default', async () => {
+  it('uses claude-sonnet-5-5 by default', async () => {
     generateObjectMock.mockResolvedValue(
       aiObject(['confirmation-bias', 'sunk-cost-fallacy', 'anchoring-bias']),
     )
     await analyzeDecision(DECISION)
     expect(generateObjectMock.mock.calls[0][0].model).toEqual({
-      modelId: 'claude-sonnet-4-5',
+      modelId: 'claude-sonnet-5-5',
     })
+  })
+
+  // Sonnet 5.5 answers a non-default temperature with a 400 (clearpath #150).
+  it('passes no temperature to the model', async () => {
+    generateObjectMock.mockResolvedValue(
+      aiObject(['confirmation-bias', 'sunk-cost-fallacy', 'anchoring-bias']),
+    )
+    await analyzeDecision(DECISION)
+    expect(generateObjectMock.mock.calls[0][0]).not.toHaveProperty('temperature')
   })
 
   it('honors the CLEARPATH_MODEL override', async () => {
